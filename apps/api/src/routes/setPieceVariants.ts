@@ -75,7 +75,7 @@ setPieceVariantsRouter.get("/:id", async (req, res) => {
         variant.roles.map((r) => ({
           id: r.id,
           assignedPositionId: r.assignedPositionId,
-          tacticalRole: r.tacticalRole,
+          assignedPlayerId: r.assignedPlayerId,
         })),
         lineupId
       )
@@ -220,6 +220,7 @@ setPieceVariantsRouter.post("/:id/duplicate", async (req, res) => {
           variantId: newVariant.id,
           tacticalRoleId: role.tacticalRoleId,
           assignedPositionId: role.assignedPositionId,
+          assignedPlayerId: role.assignedPlayerId,
           label: role.label,
           colorOverride: role.colorOverride,
           sortOrder: role.sortOrder,
@@ -291,6 +292,7 @@ export const variantRolesRouter = Router({ mergeParams: true });
 const roleCreateSchema = z.object({
   tacticalRoleId: z.string(),
   assignedPositionId: z.string().nullable().optional(),
+  assignedPlayerId: z.string().nullable().optional(),
   label: z.string().max(120).nullable().optional(),
   colorOverride: z.string().max(20).nullable().optional(),
   x: z.number().min(0).max(1),
@@ -313,6 +315,7 @@ variantRolesRouter.post<{ variantId: string }>("/", async (req, res) => {
       variantId: req.params.variantId,
       tacticalRoleId: parsed.data.tacticalRoleId,
       assignedPositionId: parsed.data.assignedPositionId,
+      assignedPlayerId: parsed.data.assignedPlayerId,
       label: parsed.data.label,
       colorOverride: parsed.data.colorOverride,
       sortOrder: roleCount,
@@ -371,8 +374,14 @@ variantRolesRouter.post<{ variantId: string }>("/suggest", async (req, res) => {
       .filter((r) => roleKind(r.tacticalRole.name) === "keep" && r.assignedPositionId)
       .map((r) => r.assignedPositionId!)
   );
+  const keptPlayerIds = new Set(
+    variant.roles
+      .filter((r) => roleKind(r.tacticalRole.name) === "keep" && r.assignedPlayerId)
+      .map((r) => r.assignedPlayerId!)
+  );
   const players = assignments.filter(
-    (a) => a.player && !a.player.isGoalkeeper && !keptPositions.has(a.positionId)
+    (a) =>
+      a.player && !a.player.isGoalkeeper && !keptPositions.has(a.positionId) && !keptPlayerIds.has(a.player.id)
   );
 
   const rated = players.filter((a) => a.player!.headingStrength != null || a.player!.duelStrength != null);
@@ -409,7 +418,10 @@ variantRolesRouter.post<{ variantId: string }>("/suggest", async (req, res) => {
 
   await prisma.$transaction(
     updates.map((u) =>
-      prisma.setPieceRole.update({ where: { id: u.roleId }, data: { assignedPositionId: u.positionId } })
+      prisma.setPieceRole.update({
+        where: { id: u.roleId },
+        data: { assignedPositionId: u.positionId, assignedPlayerId: null },
+      })
     )
   );
 
@@ -419,6 +431,7 @@ variantRolesRouter.post<{ variantId: string }>("/suggest", async (req, res) => {
 
 const roleUpdateSchema = z.object({
   assignedPositionId: z.string().nullable().optional(),
+  assignedPlayerId: z.string().nullable().optional(),
   label: z.string().max(120).nullable().optional(),
   colorOverride: z.string().max(20).nullable().optional(),
   sortOrder: z.number().int().optional(),

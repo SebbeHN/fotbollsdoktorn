@@ -13,6 +13,7 @@ import {
   useDeleteRole,
   useDeleteStage,
   useLineups,
+  usePlayers,
   useRemoveStageBallPosition,
   useSuggestSpecialRoles,
   useUpdateMovement,
@@ -46,6 +47,7 @@ export function SetPieceEditor() {
   const teamId = useAppStore((s) => s.currentTeamId);
   const defaultLineupId = useAppStore((s) => s.currentLineupId);
   const { data: lineups } = useLineups(teamId ?? undefined);
+  const { data: players } = usePlayers(teamId ?? undefined);
 
   const [lineupId, setLineupId] = useState<string | undefined>(undefined);
   useEffect(() => {
@@ -692,7 +694,11 @@ export function SetPieceEditor() {
           <RoleInspector
             role={selectedRole}
             lineupAssignments={lineups?.find((l) => l.id === lineupId)?.assignments ?? []}
-            usedPositionIds={variant.roles.map((r) => r.assignedPositionId).filter((x): x is string => Boolean(x))}
+            squad={players ?? []}
+            usedPlayerIds={variant.roles
+              .filter((r) => r.id !== selectedRoleId)
+              .map((r) => r.resolvedPlayer?.id)
+              .filter((x): x is string => Boolean(x))}
             variantId={variant.id}
             onDeleted={() => setSelectedRoleId(null)}
             onPrev={() => selectRelativeRole(-1)}

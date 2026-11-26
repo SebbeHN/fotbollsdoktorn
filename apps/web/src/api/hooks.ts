@@ -302,7 +302,12 @@ export function useUpdateRole(variantId: string | undefined) {
       data,
     }: {
       id: string;
-      data: { assignedPositionId?: string | null; label?: string | null; colorOverride?: string | null };
+      data: {
+        assignedPositionId?: string | null;
+        assignedPlayerId?: string | null;
+        label?: string | null;
+        colorOverride?: string | null;
+      };
     }) => apiPatch(`/roles/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["variant", variantId] }),
   });

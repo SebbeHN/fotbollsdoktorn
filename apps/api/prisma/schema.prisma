@@ -90,6 +90,7 @@ model Player {
   updatedAt         DateTime                   @updatedAt
 
   lineupAssignments LineupAssignment[]
+  assignedRoles     SetPieceRole[]             @relation("AssignedPlayer")
   matchSquads       MatchSquad[]
   overrides         SetPieceOverride[]
   user              User?
@@ -245,6 +246,9 @@ model SetPieceRole {
   tacticalRole       TacticalRole @relation(fields: [tacticalRoleId], references: [id])
   assignedPositionId String?
   assignedPosition   Position?    @relation("AssignedPosition", fields: [assignedPositionId], references: [id])
+  // A specific player picked directly (e.g. from the bench); takes precedence over assignedPositionId.
+  assignedPlayerId   String?
+  assignedPlayer     Player?      @relation("AssignedPlayer", fields: [assignedPlayerId], references: [id], onDelete: SetNull)
   label              String?
   colorOverride      String?
   sortOrder          Int          @default(0)

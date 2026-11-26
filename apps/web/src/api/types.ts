@@ -104,6 +104,7 @@ export interface SetPieceRole {
   tacticalRoleId: string;
   tacticalRole: TacticalRole;
   assignedPositionId: string | null;
+  assignedPlayerId?: string | null;
   assignedPosition?: Position | null;
   label: string | null;
   colorOverride: string | null;

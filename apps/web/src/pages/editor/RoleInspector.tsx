@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useDeleteRole, useUpdateInstruction, useUpdateRole } from "../../api/hooks";
-import type { LineupAssignment, SetPieceRole } from "../../api/types";
+import type { LineupAssignment, Player, SetPieceRole } from "../../api/types";
 
 interface RoleInspectorProps {
   role: SetPieceRole | undefined;
   /** Players in the lineup currently shown on the pitch; only these can be picked for a role. */
   lineupAssignments: LineupAssignment[];
-  /** Positions already used by other roles in this variant. */
-  usedPositionIds: string[];
+  /** The whole squad; players not in the lineup are offered as substitutes. */
+  squad: Player[];
+  /** Players already placed by other roles in this variant. */
+  usedPlayerIds: string[];
   variantId: string;
   onDeleted: () => void;
   onPrev: () => void;
@@ -27,7 +29,8 @@ const FIELDS: { key: keyof Form; label: string; rows: number; placeholder: strin
 export function RoleInspector({
   role,
   lineupAssignments,
-  usedPositionIds,
+  squad,
+  usedPlayerIds,
   variantId,
   onDeleted,
   onPrev,
@@ -118,7 +121,27 @@ export function RoleInspector({
   const candidates = [...lineupAssignments]
     .filter((a) => a.player)
     .sort((a, b) => a.position.sortOrder - b.position.sortOrder);
-  const assignedInLineup = candidates.some((a) => a.positionId === role.assignedPositionId);
+  const inLineup = new Set(candidates.map((a) => a.player!.id));
+  const bench = squad
+    .filter((p) => !inLineup.has(p.id) || p.id === role.assignedPlayerId)
+    .sort((a, b) => a.shirtNumber - b.shirtNumber);
+  const selectedValue = role.assignedPlayerId
+    ? `player:${role.assignedPlayerId}`
+    : candidates.some((a) => a.positionId === role.assignedPositionId)
+      ? `pos:${role.assignedPositionId}`
+      : "";
+  const missingPosition = Boolean(role.assignedPositionId) && !role.assignedPlayerId && selectedValue === "";
+  const AVAILABILITY: Record<string, string> = { INJURED: " – skadad", SUSPENDED: " – avstängd", NOT_SELECTED: " – ej uttagen" };
+
+  function choose(value: string) {
+    onSaved();
+    const data = value.startsWith("pos:")
+      ? { assignedPositionId: value.slice(4), assignedPlayerId: null }
+      : value.startsWith("player:")
+        ? { assignedPositionId: null, assignedPlayerId: value.slice(7) }
+        : { assignedPositionId: null, assignedPlayerId: null };
+    updateRole.mutate({ id: role!.id, data });
+  }
 
   return (
     <div className="flex w-80 flex-shrink-0 flex-col overflow-hidden border-l border-surface-border bg-surface-raised">
@@ -134,26 +157,41 @@ export function RoleInspector({
           <div className="mb-1 text-xs font-medium uppercase tracking-wide text-accent">Vem spelar rollen?</div>
           <select
             className="input"
-            value={assignedInLineup ? (role.assignedPositionId ?? "") : ""}
-            onChange={(e) => {
-              onSaved();
-              updateRole.mutate({ id: role.id, data: { assignedPositionId: e.target.value || null } });
-            }}
+            value={selectedValue}
+            onChange={(e) => choose(e.target.value)}
           >
             <option value="">– Ingen vald –</option>
-            {candidates.map((a) => {
-              const taken = usedPositionIds.includes(a.positionId) && a.positionId !== role.assignedPositionId;
-              return (
-                <option key={a.positionId} value={a.positionId} disabled={taken}>
-                  #{a.player!.shirtNumber} {a.player!.name} ({a.position.code}){taken ? " – redan placerad" : ""}
-                </option>
-              );
-            })}
+            <optgroup label="Startelva (följer laguppställningen)">
+              {candidates.map((a) => {
+                const taken = usedPlayerIds.includes(a.player!.id) && a.player!.id !== role.resolvedPlayer?.id;
+                return (
+                  <option key={a.positionId} value={`pos:${a.positionId}`} disabled={taken}>
+                    #{a.player!.shirtNumber} {a.player!.name} ({a.position.code}){taken ? " – redan placerad" : ""}
+                  </option>
+                );
+              })}
+            </optgroup>
+            {bench.length > 0 && (
+              <optgroup label="Avbytare">
+                {bench.map((p) => {
+                  const taken = usedPlayerIds.includes(p.id) && p.id !== role.assignedPlayerId;
+                  return (
+                    <option key={p.id} value={`player:${p.id}`} disabled={taken}>
+                      #{p.shirtNumber} {p.name}
+                      {AVAILABILITY[p.availability] ?? ""}
+                      {taken ? " – redan placerad" : ""}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            )}
           </select>
           <div className="mt-1 text-xs text-slate-500">
-            {role.assignedPositionId && !assignedInLineup
+            {missingPosition
               ? "Den valda positionen saknar spelare i den här laguppställningen."
-              : "Spelarna kommer från vald laguppställning."}
+              : role.assignedPlayerId
+                ? "Vald direkt, byts inte om laguppställningen ändras."
+                : "Startelvan följer vald laguppställning."}
           </div>
         </label>
 
