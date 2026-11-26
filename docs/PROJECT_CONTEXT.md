@@ -5,18 +5,21 @@
 ## Vision
 En app där tränare bygger upp sin trupp och laguppställning, definierar roller och skapar/presenterar fasta situationer visuellt, så att spelare förstår sina uppgifter.
 
-## Nuläge (2026-11-16)
-- Fungerar/finns: Dashboard, Trupp, Laguppställningar, Roller, Bibliotek för fasta situationer, Editor (Konva-plan, steg, rörelser, zoner, roller), Presentation, PDF-export, deploy på Vercel + Supabase.
-- Stub: `Matches` (10 rader). Schemat har `Match`, `MatchSquad`, `MatchSetPiece`, `Opponent`, `OpponentPlayer`, `SetPieceOverride`, `Tag`, `SetPieceVariantVersion` men API-routes/UI saknas för flera av dem.
-- Ingen inloggning (single-team MVP). Inga automatiska tester.
+## Nuläge (2026-11-26)
+- Publicerat på Vercel + Supabase. Fungerar: Dashboard, Trupp (med import från CSV/Excel/inklistrat), Laguppställningar, Roller, Bibliotek, Editor (verktyg Flytta/Pil/Zon, boll, motståndarmarkörer, steg med OBS-text, autospar av instruktioner, rullgardin "Vem spelar rollen?" från vald laguppställning), TV-genomgång (`/genomgang`), PDF (liggande A4, en sida per steg), "Föreslå spelare" (baserat på duell-/huvudspelsbetyg).
+- Exempeldata (hörna/frispark offensiv, hörna defensiv, vänster+höger) bygger på `facit fasta/`. Seeden är bara för lokal databas.
+- Stub: `Matches`. Schemat har `Match`, `Opponent`, `SetPieceOverride`, `SetPieceVariantVersion` utan gränssnitt.
+- **Ingen inloggning och ingen åtkomstkontroll.** Får inte öppnas för fler lag förrän det är gjort, se [SKALA_UPP.md](./SKALA_UPP.md).
+- Inga automatiska tester.
 
 ## Backlog (prioriterad, högst först)
-1. Jämför app mot referensbilderna i `facit fasta/` och lista avvikelser (UX/utseende/beteende) – *lead + set-piece-editor*
-2. Bygg ut Matcher: skapa match, välj trupp, koppla fasta situationer, motståndare – *backend + frontend*
-3. Overrides (match/spelare/lineup) och versionshistorik för varianter – *backend + set-piece-editor*
-4. Taggar/sök/filter i biblioteket – *frontend*
-5. Inloggning och roller (HEAD_COACH, ASSISTANT_COACH, SET_PIECE_COACH, PLAYER) – *backend + frontend*
-6. Tester för `roleResolution` och kritiska routes – *qa-reviewer + backend*
+1. Inloggning (Supabase Auth) + åtkomstkontroll per lag + tester – *backend + frontend + qa-reviewer*
+2. Skapa-lag-flöde med standardinnehåll och mallar – *backend + frontend*
+3. Delningslänk för spelare (mobilvänlig läsvy) – *backend + set-piece-editor*
+4. Staging-miljö, CI (build/lint), backup, Sentry – *lead + backend*
+5. PWA (manifest, ikoner, lazy-loading) och mobilanpassad läsvy – *frontend*
+6. Matcher, overrides, versionshistorik, taggar/sök – *backend + frontend*
+7. Betyg (duell/huvudspel) i truppimporten – *backend + frontend*
 
 ## Beslut (med motivering)
 - 2026-08: Monorepo med npm workspaces och delad `shared` så API och UI delar typer.
@@ -24,13 +27,18 @@ En app där tränare bygger upp sin trupp och laguppställning, definierar rolle
 - 2026-08: Express återanvänds som Vercel serverless function (`api/index.ts`) istället för separat server.
 - 2026-08: Supabase Postgres via pooler (runtime) och direkt anslutning (migrationer).
 
+- 2026-11: En roll får spelare bara via `SetPieceRole.assignedPositionId` + vald laguppställning (positionella roller fyller inte längre sig själva).
+- 2026-11: TV-läget är huvudsättet att presentera; delningslänk för mobil och PDF kommer efter. Inga spelarnamn på planen, bara nummer; namn står i listan bredvid.
+- 2026-11: Ändringar som kräver migrering: kör `prisma migrate deploy` mot Supabase **före** deploy (additiva ändringar). Seeden får aldrig köras mot produktion.
+
 ## Öppna frågor till användaren
-- Vilka funktioner är viktigast härnäst och vem är primär användare (huvudtränare, fasta-situationstränare, spelare)?
-- Ska spelare ha egen läs-vy/inloggning?
-- Är `facit fasta/` exakt målbild eller inspiration?
+- Ska en tränare kunna ha flera lag? Ska klubbar vara en nivå över lag? Gratis eller betalt? (se SKALA_UPP.md, avsnitt 9)
+- Ska frisparkens slutpunkt ligga närmare mål (som hörnan)?
 
 ## Handoff (senaste överlämning)
-_Tom. Skriv: mål · gjort · berörda filer · kvar att göra._
+Mål: göra appen redo för fler tränare. Gjort: skrev `docs/SKALA_UPP.md`. Kvar: allt i backloggen ovan, börja med punkt 1.
 
 ## Changelog (kort, senaste överst)
+- 2026-11-26: Skrev guiden SKALA_UPP.md och uppdaterade kontext och backlog.
+- 2026-11-16: Ombyggd editor, TV-genomgång, PDF, truppimport, spelartilldelning via rullgardin; facit-baserad exempeldata publicerad.
 - 2026-11-16: Satte upp Copilot-instruktioner, agentteam och detta kontextdokument.
