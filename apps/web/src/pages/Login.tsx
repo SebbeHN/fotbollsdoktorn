@@ -20,7 +20,7 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface p-6 text-slate-100">
+    <div className="flex min-h-dvh items-center justify-center bg-surface p-6 text-slate-100">
       <div className="w-full max-w-sm rounded-2xl border border-surface-border bg-surface-raised p-8 shadow-2xl">
         <div className="text-xs uppercase tracking-[0.25em] text-slate-500">Fotbollsdoktorn</div>
         <h1 className="mt-2 text-2xl font-bold text-white">Logga in</h1>

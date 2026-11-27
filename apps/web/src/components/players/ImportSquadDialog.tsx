@@ -91,7 +91,7 @@ export function ImportSquadDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 md:p-6" onClick={onClose}>
       <div
         className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-surface-border bg-surface-raised shadow-2xl"
         onClick={(e) => e.stopPropagation()}

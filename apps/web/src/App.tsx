@@ -48,7 +48,7 @@ export default function App() {
 }
 
 function Splash({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen items-center justify-center bg-surface text-slate-400">{children}</div>;
+  return <div className="flex min-h-dvh items-center justify-center bg-surface text-slate-400">{children}</div>;
 }
 
 function SignedIn() {

@@ -39,6 +39,7 @@ En app där tränare bygger upp sin trupp och laguppställning, definierar rolle
 Mål: göra appen redo för fler tränare. Gjort: `docs/SKALA_UPP.md` och inloggning/lagisolering på `feature/auth`. Kvar: testa grenen, slå på Supabase Auth enligt INLOGGNING.md, merga, sedan resten av backloggen.
 
 ## Changelog (kort, senaste överst)
+- 2026-11-27: Gren `feature/mobile` (ovanpå `feature/auth`): mobilanpassning (hamburgarmeny, genomgång med swipe, editor med fast plan och sidscrollbara verktyg, trupplista), manifest + appikon så den kan läggas på hemskärmen.
 - 2026-11-26: Gren `feature/auth`: Supabase-inloggning, lagisolering på alla routes (61 tester), skapa-lag-flöde med standardinnehåll, `team:assign`-skript.
 - 2026-11-26: Skrev guiden SKALA_UPP.md och uppdaterade kontext och backlog.
 - 2026-11-16: Ombyggd editor, TV-genomgång, PDF, truppimport, spelartilldelning via rullgardin; facit-baserad exempeldata publicerad.

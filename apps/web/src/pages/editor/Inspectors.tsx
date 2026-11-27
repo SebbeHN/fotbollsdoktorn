@@ -39,7 +39,8 @@ export function ArrowTypeChips({
   );
 }
 
-const panel = "w-80 flex-shrink-0 space-y-4 overflow-y-auto border-l border-surface-border bg-surface-raised p-5";
+const panel =
+  "w-full flex-shrink-0 space-y-4 overflow-y-auto border-t border-surface-border bg-surface-raised p-5 lg:w-80 lg:border-l lg:border-t-0";
 
 export function MovementInspector({
   movement,
