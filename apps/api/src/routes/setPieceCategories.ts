@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
+import { allOwnedByTeam } from "../access";
 
 export const setPieceCategoriesRouter = Router();
 export const teamSetPieceCategoriesRouter = Router({ mergeParams: true });
@@ -25,6 +26,9 @@ teamSetPieceCategoriesRouter.get<{ teamId: string }>("/", async (req, res) => {
 teamSetPieceCategoriesRouter.post<{ teamId: string }>("/", async (req, res) => {
   const parsed = categorySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await allOwnedByTeam(req.user!.teamId!, "category", [parsed.data.parentId]))) {
+    return res.status(400).json({ error: "Ogiltig överkategori" });
+  }
   const category = await prisma.setPieceCategory.create({
     data: { ...parsed.data, teamId: req.params.teamId },
   });
@@ -34,6 +38,9 @@ teamSetPieceCategoriesRouter.post<{ teamId: string }>("/", async (req, res) => {
 setPieceCategoriesRouter.patch("/:id", async (req, res) => {
   const parsed = categorySchema.partial().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await allOwnedByTeam(req.user!.teamId!, "category", [parsed.data.parentId]))) {
+    return res.status(400).json({ error: "Ogiltig överkategori" });
+  }
   const category = await prisma.setPieceCategory.update({
     where: { id: req.params.id },
     data: parsed.data,

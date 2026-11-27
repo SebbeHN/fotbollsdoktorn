@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
 import { resolvePlayersForRoles, getDefaultLineupId } from "../services/roleResolution";
+import { allOwnedByTeam } from "../access";
 
 export const setPieceVariantsRouter = Router();
 export const setPieceVariantsForSetPieceRouter = Router({ mergeParams: true });
@@ -67,8 +68,11 @@ setPieceVariantsRouter.get("/:id", async (req, res) => {
   if (!variant) return res.status(404).json({ error: "Variant not found" });
 
   const teamId = variant.setPiece.category.teamId;
+  const requestedLineup = req.query.lineupId as string | undefined;
   const lineupId =
-    (req.query.lineupId as string | undefined) ?? (await getDefaultLineupId(teamId)) ?? undefined;
+    (requestedLineup && (await allOwnedByTeam(teamId, "lineup", [requestedLineup])) ? requestedLineup : undefined) ??
+    (await getDefaultLineupId(teamId)) ??
+    undefined;
 
   const resolvedPlayers = lineupId
     ? await resolvePlayersForRoles(
@@ -302,6 +306,13 @@ const roleCreateSchema = z.object({
 variantRolesRouter.post<{ variantId: string }>("/", async (req, res) => {
   const parsed = roleCreateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const teamId = req.user!.teamId!;
+  if (
+    !(await allOwnedByTeam(teamId, "tacticalRole", [parsed.data.tacticalRoleId])) ||
+    !(await allOwnedByTeam(teamId, "player", [parsed.data.assignedPlayerId]))
+  ) {
+    return res.status(400).json({ error: "Rollen eller spelaren finns inte i ditt lag" });
+  }
 
   const stage1 = await prisma.setPieceStage.findFirst({
     where: { variantId: req.params.variantId, order: 1 },
@@ -361,7 +372,10 @@ variantRolesRouter.post<{ variantId: string }>("/suggest", async (req, res) => {
   if (!variant) return res.status(404).json({ error: "Variant not found" });
 
   const teamId = variant.setPiece.category.teamId;
-  const lineupId = parsed.data.lineupId ?? (await getDefaultLineupId(teamId));
+  const requested = parsed.data.lineupId;
+  const lineupId =
+    (requested && (await allOwnedByTeam(teamId, "lineup", [requested])) ? requested : undefined) ??
+    (await getDefaultLineupId(teamId));
   if (!lineupId) return res.status(400).json({ error: "No lineup available to suggest from" });
 
   const assignments = await prisma.lineupAssignment.findMany({
@@ -440,6 +454,9 @@ const roleUpdateSchema = z.object({
 setPieceRolesRouter.patch("/:id", async (req, res) => {
   const parsed = roleUpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await allOwnedByTeam(req.user!.teamId!, "player", [parsed.data.assignedPlayerId]))) {
+    return res.status(400).json({ error: "Spelaren finns inte i ditt lag" });
+  }
   const role = await prisma.setPieceRole.update({
     where: { id: req.params.id },
     data: parsed.data,

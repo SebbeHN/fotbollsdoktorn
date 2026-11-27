@@ -21,6 +21,23 @@ import type {
 // Teams
 // ---------------------------------------------------------------------------
 
+export interface Me {
+  user: { email: string; name: string; role: string };
+  team: Team | null;
+}
+
+export function useMe(enabled = true) {
+  return useQuery({ queryKey: ["me"], queryFn: () => apiGet<Me>("/me"), enabled, retry: false });
+}
+
+export function useCreateMyTeam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { name: string; season?: string }) => apiPost<Team>("/me/team", data),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
 export function useTeams() {
   return useQuery({ queryKey: ["teams"], queryFn: () => apiGet<Team[]>("/teams") });
 }

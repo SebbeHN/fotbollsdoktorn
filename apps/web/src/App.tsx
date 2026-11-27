@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
-import { useLineups, useTeams } from "./api/hooks";
+import { useLineups, useMe, useTeams } from "./api/hooks";
+import { useAuth } from "./state/auth";
+import { Login } from "./pages/Login";
+import { Onboarding } from "./pages/Onboarding";
 import { useAppStore } from "./state/appStore";
 import { Dashboard } from "./pages/Dashboard";
 import { Squad } from "./pages/Squad";
@@ -36,7 +39,38 @@ function useBootstrapTeam() {
   }, [lineups, setCurrentLineupId]);
 }
 
+/** Login → team → app. Without a configured login (local development) it goes straight to the team. */
 export default function App() {
+  const { enabled, loading, session } = useAuth();
+  if (enabled && loading) return <Splash>Laddar…</Splash>;
+  if (enabled && !session) return <Login />;
+  return <SignedIn />;
+}
+
+function Splash({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-screen items-center justify-center bg-surface text-slate-400">{children}</div>;
+}
+
+function SignedIn() {
+  const me = useMe();
+  if (me.isLoading) return <Splash>Laddar…</Splash>;
+  if (me.isError) {
+    return (
+      <Splash>
+        <div className="text-center">
+          <p>Kunde inte nå servern.</p>
+          <button onClick={() => me.refetch()} className="mt-3 rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200">
+            Försök igen
+          </button>
+        </div>
+      </Splash>
+    );
+  }
+  if (!me.data?.team) return <Onboarding email={me.data?.user.email ?? ""} />;
+  return <TeamApp />;
+}
+
+function TeamApp() {
   useBootstrapTeam();
 
   return (

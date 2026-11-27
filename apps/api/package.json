@@ -11,13 +11,16 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "test": "vitest run",
+    "team:assign": "tsx scripts/assign-team.ts"
   },
   "dependencies": {
     "@fotbollsdoktorn/shared": "*",
     "@prisma/client": "^5.20.0",
     "cors": "^2.8.5",
     "express": "^4.21.0",
+    "jose": "^5.10.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -26,6 +29,7 @@
     "@types/node": "^20.14.0",
     "prisma": "^5.20.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
   }
 }

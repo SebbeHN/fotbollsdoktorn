@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useTeams } from "../../api/hooks";
 import { useAppStore } from "../../state/appStore";
+import { useAuth } from "../../state/auth";
+import { useMe } from "../../api/hooks";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", end: true },
@@ -16,6 +18,8 @@ export function AppShell() {
   const { data: teams } = useTeams();
   const currentTeamId = useAppStore((s) => s.currentTeamId);
   const team = teams?.find((t) => t.id === currentTeamId);
+  const { enabled, signOut } = useAuth();
+  const { data: me } = useMe();
 
   return (
     <div className="flex h-screen bg-surface text-slate-100">
@@ -45,7 +49,20 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="px-5 py-4 text-xs text-slate-600">Fotbollsdoktorn</div>
+        <div className="px-5 py-4 text-xs text-slate-500">
+          {enabled && me ? (
+            <>
+              <div className="truncate" title={me.user.email}>
+                {me.user.email}
+              </div>
+              <button onClick={() => void signOut()} className="mt-1 text-slate-400 hover:text-white">
+                Logga ut
+              </button>
+            </>
+          ) : (
+            <span className="text-slate-600">Fotbollsdoktorn</span>
+          )}
+        </div>
       </aside>
       <main className="flex-1 overflow-auto">
         <Outlet />
