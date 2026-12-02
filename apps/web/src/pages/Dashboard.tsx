@@ -7,7 +7,7 @@ export function Dashboard() {
   const { data, isLoading } = useDashboard(teamId ?? undefined);
 
   return (
-    <div className="mx-auto max-w-6xl p-8">
+    <div className="mx-auto max-w-6xl p-4 md:p-8">
       <h1 className="text-2xl font-semibold text-white">Dashboard</h1>
       <p className="mt-1 text-sm text-slate-400">Snabb överblick över nästa match, biblioteket och truppen.</p>
 

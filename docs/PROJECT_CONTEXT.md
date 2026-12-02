@@ -39,6 +39,7 @@ En app där tränare bygger upp sin trupp och laguppställning, definierar rolle
 Mål: göra appen redo för fler tränare. Gjort: skrev `docs/SKALA_UPP.md`. Kvar: allt i backloggen ovan, börja med punkt 1.
 
 ## Changelog (kort, senaste överst)
+- 2026-12-02: Mobilanpassning (hamburgarmeny, genomgång med swipe, editor med fast plan och sidscrollbara verktyg, trupplista) samt manifest och appikon. Inloggningen ligger kvar på `feature/auth` (kommer efter demon).
 - 2026-11-26: Skrev guiden SKALA_UPP.md och uppdaterade kontext och backlog.
 - 2026-11-16: Ombyggd editor, TV-genomgång, PDF, truppimport, spelartilldelning via rullgardin; facit-baserad exempeldata publicerad.
 - 2026-11-16: Satte upp Copilot-instruktioner, agentteam och detta kontextdokument.

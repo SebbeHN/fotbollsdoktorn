@@ -35,6 +35,7 @@ import { exportVariantPdf } from "../../lib/exportVariantPdf";
 import { defaultViewFor, effectivePositions } from "../../lib/setPieceView";
 import { genomgangUrl } from "../../lib/library";
 import { useElementSize } from "../../lib/useElementSize";
+import { useIsDesktop } from "../../lib/useIsDesktop";
 
 type Point = { x: number; y: number };
 
@@ -65,9 +66,11 @@ export function SetPieceEditor() {
   const [view, setView] = useState<PitchView | null>(null);
   const [exporting, setExporting] = useState(false);
   const [activeStageId, setActiveStageId] = useState<string | null>(null);
-  const [showPlayers, setShowPlayers] = useState(true);
+  const [showPlayers, setShowPlayers] = useState(() => window.innerWidth >= 1024);
+  const [stageInfoOpen, setStageInfoOpen] = useState(false);
   const exportRefs = useRef<(PitchCanvasHandle | null)[]>([]);
   const [canvasBoxRef, canvasBox] = useElementSize<HTMLDivElement>();
+  const isDesktop = useIsDesktop();
 
   const createRole = useCreateRole(variantId);
   const deleteRole = useDeleteRole(variantId);
@@ -448,19 +451,19 @@ export function SetPieceEditor() {
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border px-4 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-surface-border px-3 py-2 lg:flex-wrap lg:gap-3 lg:px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link to="/fasta-situationer" className="text-xs text-slate-500 hover:text-accent">
-            ← Fasta situationer
+          <Link to="/fasta-situationer" className="flex-shrink-0 px-1 py-1 text-xs text-slate-500 hover:text-accent" aria-label="Tillbaka">
+            ← <span className="hidden sm:inline">Fasta situationer</span>
           </Link>
-          <h1 className="truncate text-base font-semibold text-white">
+          <h1 className="truncate text-sm font-semibold text-white lg:text-base">
             {variant.setPiece?.name} — {variant.name}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-shrink-0 items-center gap-2">
           <SavingIndicator status={saveStatus} />
           <select
-            className="input !w-auto max-w-[200px] !py-1"
+            className="input hidden !w-auto max-w-[200px] !py-1 sm:block"
             value={lineupId ?? ""}
             onChange={(e) => setLineupId(e.target.value)}
             title="Laguppställning som avgör vilka spelare som syns"
@@ -476,14 +479,14 @@ export function SetPieceEditor() {
           </button>
           <button
             onClick={handlePlay}
-            className="rounded-md bg-accent px-4 py-1.5 text-sm font-bold text-slate-950 hover:brightness-110"
+            className="whitespace-nowrap rounded-md bg-accent px-3 py-1.5 text-sm font-bold text-slate-950 hover:brightness-110 lg:px-4"
           >
-            ▶ Spela på TV
+            ▶ <span className="hidden sm:inline">Spela på TV</span><span className="sm:hidden">Spela</span>
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-surface-border px-4 py-2">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-surface-border px-3 py-2 lg:flex-wrap lg:overflow-visible lg:px-4 [&>*]:shrink-0">
         <div className="flex gap-1 rounded-md border border-surface-border p-0.5">
           {(
             [
@@ -576,7 +579,7 @@ export function SetPieceEditor() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-surface-border px-4 py-1.5">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-surface-border px-3 py-1.5 lg:flex-wrap lg:overflow-visible lg:px-4 [&>*]:shrink-0">
         <span className="text-xs uppercase tracking-wide text-slate-500">Steg</span>
         {stages.map((stage) => (
           <button
@@ -616,8 +619,14 @@ export function SetPieceEditor() {
           + Nytt steg
         </button>
         {activeStage && (
+          <button onClick={() => setStageInfoOpen((o) => !o)} className={`${toolBtn} lg:hidden`}>
+            ✎ Stegtext
+          </button>
+        )}
+        {activeStage && (
           <StageFields
             key={activeStage.id}
+            className="hidden lg:flex"
             stage={activeStage}
             onSave={(data) => {
               flashSaved();
@@ -626,18 +635,37 @@ export function SetPieceEditor() {
           />
         )}
       </div>
-
-      <div className="flex min-h-0 flex-1">
-        {showPlayers && (
-          <ToolPalette
-            existingRoles={variant.roles}
-            selectedRoleId={selectedRoleId}
-            onSelectRole={(id) => select("role", id)}
-            onAddRole={handleAddRole}
+      {activeStage && stageInfoOpen && (
+        <div className="border-b border-surface-border bg-surface-raised/60 px-3 py-2 lg:hidden">
+          <StageFields
+            key={activeStage.id}
+            className="flex"
+            stage={activeStage}
+            onSave={(data) => {
+              flashSaved();
+              updateStage.mutate({ id: activeStage.id, data });
+            }}
           />
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        {showPlayers && (
+          <div className="order-3 flex lg:order-none">
+            <ToolPalette
+              existingRoles={variant.roles}
+              selectedRoleId={selectedRoleId}
+              onSelectRole={(id) => select("role", id)}
+              onAddRole={handleAddRole}
+            />
+          </div>
         )}
 
-        <div ref={canvasBoxRef} className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden p-2">
+        <div
+          ref={canvasBoxRef}
+          className="sticky top-0 z-10 order-1 flex min-w-0 shrink-0 items-center justify-center overflow-hidden bg-surface p-1 shadow-lg shadow-black/40 lg:static lg:order-none lg:min-h-0 lg:flex-1 lg:p-2 lg:shadow-none"
+          style={{ touchAction: "none" }}
+        >
           {canvasBox.width > 0 && (
             <PitchCanvas
               roles={variant.roles}
@@ -645,8 +673,8 @@ export function SetPieceEditor() {
               movements={activeStage?.movements ?? []}
               zones={variant.zones}
               view={effectiveView}
-              maxWidth={canvasBox.width - 16}
-              maxHeight={canvasBox.height - 16}
+              maxWidth={canvasBox.width - 8}
+              maxHeight={isDesktop ? canvasBox.height - 16 : Math.round(window.innerHeight * 0.48)}
               tool={tool}
               labelMode="selected"
               arrowType={arrowType}
@@ -669,6 +697,7 @@ export function SetPieceEditor() {
           )}
         </div>
 
+        <div className="order-2 flex min-w-0 lg:order-none">
         {selectedZone ? (
           <ZoneInspector zone={selectedZone} variantId={variant.id} onDeleted={() => setSelectedZoneId(null)} />
         ) : selectedMovement ? (
@@ -706,6 +735,7 @@ export function SetPieceEditor() {
             onSaved={flashSaved}
           />
         )}
+        </div>
       </div>
     </div>
   );
@@ -723,7 +753,9 @@ function near(x: number, y: number, p: Point) {
 function StageFields({
   stage,
   onSave,
+  className = "flex",
 }: {
+  className?: string;
   stage: { name: string; triggerDescription: string | null; note: string | null };
   onSave: (data: { name?: string; triggerDescription?: string | null; note?: string | null }) => void;
 }) {
@@ -731,23 +763,23 @@ function StageFields({
   const [trigger, setTrigger] = useState(stage.triggerDescription ?? "");
   const [note, setNote] = useState(stage.note ?? "");
   return (
-    <div className="ml-2 flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <div className={`${className} ml-0 min-w-0 flex-1 flex-wrap items-center gap-2 lg:ml-2`}>
       <input
-        className="input !w-32 !py-1 text-xs"
+        className="input !w-full !py-1 text-xs sm:!w-32"
         title="Namn på steget"
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && name !== stage.name && onSave({ name: name.trim() })}
       />
       <input
-        className="input !w-56 !py-1 text-xs"
+        className="input !w-full !py-1 text-xs sm:!w-56"
         placeholder="Startar när… (visas på TV)"
         value={trigger}
         onChange={(e) => setTrigger(e.target.value)}
         onBlur={() => trigger !== (stage.triggerDescription ?? "") && onSave({ triggerDescription: trigger.trim() || null })}
       />
       <input
-        className="input !min-w-[14rem] !flex-1 !py-1 text-xs"
+        className="input !min-w-0 !flex-1 !py-1 text-xs sm:!min-w-[14rem]"
         placeholder="OBS-text (visas markerad på TV)"
         value={note}
         onChange={(e) => setNote(e.target.value)}

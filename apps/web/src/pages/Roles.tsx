@@ -11,7 +11,7 @@ export function Roles() {
   const [editingRole, setEditingRole] = useState<TacticalRole | "new" | null>(null);
 
   return (
-    <div className="mx-auto max-w-4xl p-8">
+    <div className="mx-auto max-w-4xl p-4 md:p-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-white">Roller</h1>

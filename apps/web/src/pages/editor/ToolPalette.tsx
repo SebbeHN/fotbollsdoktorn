@@ -20,7 +20,7 @@ export function ToolPalette({ existingRoles, selectedRoleId, onSelectRole, onAdd
   const done = existingRoles.filter((r) => r.instruction?.primary).length;
 
   return (
-    <div className="w-56 flex-shrink-0 overflow-y-auto border-r border-surface-border bg-surface-raised p-3">
+    <div className="w-full flex-shrink-0 border-t border-surface-border bg-surface-raised p-3 lg:w-56 lg:overflow-y-auto lg:border-r lg:border-t-0">
       <div className="mb-2 flex items-baseline justify-between px-1">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Spelare på planen</h3>
         {existingRoles.length > 0 && (

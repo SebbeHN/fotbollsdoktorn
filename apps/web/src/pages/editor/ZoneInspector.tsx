@@ -24,7 +24,7 @@ export function ZoneInspector({ zone, variantId, onDeleted }: ZoneInspectorProps
   }
 
   return (
-    <div className="w-80 flex-shrink-0 space-y-4 border-l border-surface-border bg-surface-raised p-5">
+    <div className="w-full flex-shrink-0 space-y-4 border-t border-surface-border bg-surface-raised p-5 lg:w-80 lg:border-l lg:border-t-0">
       <div>
         <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Zonnamn</div>
         <input

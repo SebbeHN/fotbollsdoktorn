@@ -17,7 +17,7 @@ export function SetPieceLibrary() {
   const roots = (categories ?? []).filter((c) => !c.parentId);
 
   return (
-    <div className="mx-auto max-w-5xl p-8">
+    <div className="mx-auto max-w-5xl p-4 md:p-8">
       <h1 className="text-2xl font-semibold text-white">Fasta situationer</h1>
       <p className="mt-1 text-sm text-slate-400">Bibliotek över offensiva och defensiva situationer.</p>
 

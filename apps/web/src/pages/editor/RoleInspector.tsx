@@ -88,10 +88,13 @@ export function RoleInspector({
 
   if (!role) {
     return (
-      <div className="w-80 flex-shrink-0 border-l border-surface-border bg-surface-raised p-5 text-sm text-slate-500">
+      <div className="w-full flex-shrink-0 border-t border-surface-border bg-surface-raised p-5 text-sm text-slate-500 lg:w-80 lg:border-l lg:border-t-0">
         <div className="text-base font-medium text-slate-300">Klicka på en spelare</div>
         <p className="mt-1">…så skriver du direkt vad spelaren ska göra. Allt sparas automatiskt.</p>
-        <ul className="mt-4 space-y-1.5 text-xs">
+        <p className="mt-3 text-xs lg:hidden">
+          Dra spelare, boll och zoner med fingret. Välj ➜ Pil och dra från en spelare eller bollen för att rita en pil.
+        </p>
+        <ul className="mt-4 hidden space-y-1.5 text-xs lg:block">
           <li>
             <kbd className="rounded bg-surface px-1">V</kbd> flytta spelare
           </li>
@@ -144,8 +147,8 @@ export function RoleInspector({
   }
 
   return (
-    <div className="flex w-80 flex-shrink-0 flex-col overflow-hidden border-l border-surface-border bg-surface-raised">
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+    <div className="flex w-full flex-shrink-0 flex-col border-t border-surface-border bg-surface-raised lg:w-80 lg:overflow-hidden lg:border-l lg:border-t-0">
+      <div className="flex-1 space-y-4 p-4 lg:overflow-y-auto lg:p-5">
         <div>
           <div className="text-xs uppercase tracking-wide text-slate-500">
             {role.tacticalRole.type === "POSITIONAL" ? "Positionell roll" : "Egen roll"}
@@ -238,7 +241,7 @@ export function RoleInspector({
         </details>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-surface-border p-3">
+      <div className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-surface-border bg-surface-raised p-3 lg:static">
         <button onClick={onPrev} className="rounded-md border border-surface-border px-3 py-1.5 text-sm text-slate-300 hover:text-white">
           ← Förra
         </button>

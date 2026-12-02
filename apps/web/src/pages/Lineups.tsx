@@ -43,7 +43,7 @@ export function Lineups() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl p-8">
+    <div className="mx-auto max-w-5xl p-4 md:p-8">
       <h1 className="text-2xl font-semibold text-white">Laguppställningar</h1>
       <p className="mt-1 text-sm text-slate-400">
         Vem som spelar var. Ändringar här slår igenom direkt på alla fasta situationer som utgår från

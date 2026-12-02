@@ -37,7 +37,7 @@ export function PresentSetup() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-8 pb-32">
+    <div className="mx-auto max-w-4xl p-4 pb-32 md:p-8 md:pb-32">
       <h1 className="text-3xl font-bold text-white">Genomgång på TV</h1>
       <p className="mt-1 text-slate-400">
         Välj de fasta situationer ni ska gå igenom. Presentationen visas i helskärm och styrs med piltangenter eller
@@ -142,7 +142,7 @@ export function PresentSetup() {
           ))}
       </div>
 
-      <div className="fixed bottom-0 left-60 right-0 border-t border-surface-border bg-surface/95 px-8 py-4 backdrop-blur">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-surface-border bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:left-60 md:px-8 md:py-4">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <span className="text-slate-300">
             {orderedSelection.length === 0 ? "Inga situationer valda" : `${orderedSelection.length} valda`}
