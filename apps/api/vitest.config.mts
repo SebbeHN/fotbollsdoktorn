@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
     hookTimeout: 60_000,
     fileParallelism: false,
     // Same variables as `npm run dev` (apps/api/.env), so tests hit the local database.
-    env: loadEnv(mode, process.cwd(), ""),
+    // AUTH_DISABLED is for `npm run dev` only; the tests exercise real authentication.
+    env: { ...loadEnv(mode, process.cwd(), ""), AUTH_DISABLED: "" },
   },
 }));

@@ -47,7 +47,7 @@ const ids: Record<string, string> = {};
 beforeAll(async () => {
   process.env.SUPABASE_URL = SUPABASE_URL;
   process.env.SUPABASE_JWT_SECRET = SECRET;
-  delete process.env.AUTH_DISABLED;
+  process.env.AUTH_DISABLED = ""; // empty (not deleted): Prisma would otherwise re-load AUTH_DISABLED=1 from .env
   const { app } = await import("./app");
   prisma = (await import("./db")).prisma;
   server = app.listen(0);
@@ -133,7 +133,7 @@ describe("authentication", () => {
     process.env.NODE_ENV = "production";
     expect((await api("GET", "/teams", null)).status).toBe(401);
     process.env.NODE_ENV = "test";
-    delete process.env.AUTH_DISABLED;
+    process.env.AUTH_DISABLED = ""; // empty (not deleted): Prisma would otherwise re-load AUTH_DISABLED=1 from .env
   });
 });
 
