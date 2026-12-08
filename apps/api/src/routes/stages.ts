@@ -89,10 +89,23 @@ stagesRouter.delete("/:id", async (req, res) => {
 
 const positionSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
+/** A role may only be placed on stages of its own variant. */
+async function roleBelongsToStage(stageId: string, roleId: string | null | undefined) {
+  if (!roleId) return true;
+  const [stage, role] = await Promise.all([
+    prisma.setPieceStage.findUnique({ where: { id: stageId }, select: { variantId: true } }),
+    prisma.setPieceRole.findUnique({ where: { id: roleId }, select: { variantId: true } }),
+  ]);
+  return Boolean(stage && role && stage.variantId === role.variantId);
+}
+
 /** Upserts a role's marker position on a specific stage. */
 stagesRouter.put("/:stageId/positions/role/:roleId", async (req, res) => {
   const parsed = positionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await roleBelongsToStage(req.params.stageId, req.params.roleId))) {
+    return res.status(400).json({ error: "Rollen tillhör inte den här situationen" });
+  }
 
   const existing = await prisma.setPiecePosition.findFirst({
     where: { stageId: req.params.stageId, setPieceRoleId: req.params.roleId },
@@ -194,6 +207,9 @@ const movementSchema = z.object({
 stagesRouter.post("/:stageId/movements", async (req, res) => {
   const parsed = movementSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await roleBelongsToStage(req.params.stageId, parsed.data.setPieceRoleId))) {
+    return res.status(400).json({ error: "Rollen tillhör inte den här situationen" });
+  }
   const movement = await prisma.setPieceMovement.create({
     data: { stageId: req.params.stageId, ...parsed.data },
   });
@@ -203,6 +219,12 @@ stagesRouter.post("/:stageId/movements", async (req, res) => {
 movementsRouter.patch("/:id", async (req, res) => {
   const parsed = movementSchema.partial().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (parsed.data.setPieceRoleId) {
+    const current = await prisma.setPieceMovement.findUnique({ where: { id: req.params.id }, select: { stageId: true } });
+    if (!current || !(await roleBelongsToStage(current.stageId, parsed.data.setPieceRoleId))) {
+      return res.status(400).json({ error: "Rollen tillhör inte den här situationen" });
+    }
+  }
   const movement = await prisma.setPieceMovement.update({ where: { id: req.params.id }, data: parsed.data });
   res.json(movement);
 });

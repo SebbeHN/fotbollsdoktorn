@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
+import { allOwnedByTeam } from "../access";
 
 export const lineupsRouter = Router();
 export const teamLineupsRouter = Router({ mergeParams: true });
@@ -89,6 +90,9 @@ const assignmentsSchema = z.object({
 lineupsRouter.put("/:id/assignments", async (req, res) => {
   const parsed = assignmentsSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await allOwnedByTeam(req.user!.teamId!, "player", parsed.data.assignments.map((a) => a.playerId)))) {
+    return res.status(400).json({ error: "Spelaren finns inte i ditt lag" });
+  }
 
   await prisma.$transaction(
     parsed.data.assignments.map((a) =>

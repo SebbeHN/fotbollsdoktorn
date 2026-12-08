@@ -4,8 +4,10 @@ import { prisma } from "../db";
 
 export const teamsRouter = Router();
 
-teamsRouter.get("/", async (_req, res) => {
-  const teams = await prisma.team.findMany({ orderBy: { createdAt: "asc" } });
+/** A user only ever sees their own team. */
+teamsRouter.get("/", async (req, res) => {
+  const teamId = req.user!.teamId;
+  const teams = teamId ? await prisma.team.findMany({ where: { id: teamId } }) : [];
   res.json(teams);
 });
 
@@ -18,13 +20,6 @@ teamsRouter.get("/:id", async (req, res) => {
 const createTeamSchema = z.object({
   name: z.string().min(1).max(120),
   season: z.string().max(40).optional(),
-});
-
-teamsRouter.post("/", async (req, res) => {
-  const parsed = createTeamSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-  const team = await prisma.team.create({ data: parsed.data });
-  res.status(201).json(team);
 });
 
 teamsRouter.patch("/:id", async (req, res) => {
