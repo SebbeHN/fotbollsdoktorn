@@ -6,6 +6,8 @@ import {
   useCreateVariant,
   useDeleteVariant,
   useDuplicateVariant,
+  useRenameSetPiece,
+  useRenameVariant,
   useSetPieceCategories,
 } from "../../api/hooks";
 import type { SetPieceCategory } from "../../api/types";
@@ -130,6 +132,31 @@ function CategoryNode({
   );
 }
 
+/** Inline name editor: Enter or leaving the field saves, Escape cancels. */
+function RenameInput({ initial, onSave, onClose }: { initial: string; onSave: (name: string) => void; onClose: () => void }) {
+  const [value, setValue] = useState(initial);
+  const done = (save: boolean) => {
+    const next = value.trim();
+    if (save && next && next !== initial) onSave(next);
+    onClose();
+  };
+  return (
+    <input
+      autoFocus
+      className="input min-w-0 max-w-xs flex-1"
+      value={value}
+      maxLength={120}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") done(true);
+        if (e.key === "Escape") done(false);
+      }}
+    />
+  );
+}
+
 function SetPieceRow({
   setPieceId,
   name,
@@ -144,22 +171,50 @@ function SetPieceRow({
   const createVariant = useCreateVariant(teamId ?? undefined, setPieceId);
   const duplicateVariant = useDuplicateVariant(teamId ?? undefined);
   const deleteVariant = useDeleteVariant(teamId ?? undefined);
+  const renameVariant = useRenameVariant(teamId ?? undefined);
+  const renameSetPiece = useRenameSetPiece(teamId ?? undefined);
   const [newVariantName, setNewVariantName] = useState("");
   const [adding, setAdding] = useState(false);
+  const [renamingSetPiece, setRenamingSetPiece] = useState(false);
+  const [renamingVariant, setRenamingVariant] = useState<string | null>(null);
 
   return (
     <div className="rounded-md border border-surface-border/60 bg-surface p-3">
-      <div className="font-medium text-slate-200">{name}</div>
+      {renamingSetPiece ? (
+        <RenameInput
+          initial={name}
+          onSave={(next) => renameSetPiece.mutate({ setPieceId, name: next })}
+          onClose={() => setRenamingSetPiece(false)}
+        />
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <div className="font-medium text-slate-200">{name}</div>
+          <button className="text-xs text-slate-500 hover:text-accent" onClick={() => setRenamingSetPiece(true)}>
+            Byt namn
+          </button>
+        </div>
+      )}
       <ul className="mt-2 space-y-1">
         {variants.map((v) => (
-          <li key={v.id} className="flex items-center justify-between text-sm">
-            <button
-              onClick={() => navigate(`/fasta-situationer/variant/${v.id}`)}
-              className={`hover:text-accent ${v.isActive ? "text-slate-200" : "text-slate-500 line-through"}`}
-            >
-              {v.name}
-            </button>
-            <div className="flex gap-3 text-xs text-slate-500">
+          <li key={v.id} className="flex items-center justify-between gap-3 text-sm">
+            {renamingVariant === v.id ? (
+              <RenameInput
+                initial={v.name}
+                onSave={(next) => renameVariant.mutate({ variantId: v.id, name: next })}
+                onClose={() => setRenamingVariant(null)}
+              />
+            ) : (
+              <button
+                onClick={() => navigate(`/fasta-situationer/variant/${v.id}`)}
+                className={`text-left hover:text-accent ${v.isActive ? "text-slate-200" : "text-slate-500 line-through"}`}
+              >
+                {v.name}
+              </button>
+            )}
+            <div className="flex shrink-0 gap-3 text-xs text-slate-500">
+              <button className="hover:text-accent" onClick={() => setRenamingVariant(v.id)}>
+                Byt namn
+              </button>
               <button
                 className="hover:text-accent"
                 onClick={() => {

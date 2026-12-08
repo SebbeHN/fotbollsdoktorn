@@ -256,6 +256,27 @@ export function useDuplicateVariant(teamId: string | undefined) {
   });
 }
 
+export function useRenameVariant(teamId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ variantId, name }: { variantId: string; name: string }) =>
+      apiPatch(`/variants/${variantId}`, { name }),
+    onSuccess: (_data, { variantId }) => {
+      void qc.invalidateQueries({ queryKey: ["variant", variantId] });
+      return qc.invalidateQueries({ queryKey: ["set-piece-categories", teamId] });
+    },
+  });
+}
+
+export function useRenameSetPiece(teamId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ setPieceId, name }: { setPieceId: string; name: string }) =>
+      apiPatch(`/set-pieces/${setPieceId}`, { name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["set-piece-categories", teamId] }),
+  });
+}
+
 export function useDeleteVariant(teamId: string | undefined) {
   const qc = useQueryClient();
   return useMutation({
