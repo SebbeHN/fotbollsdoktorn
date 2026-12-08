@@ -8,6 +8,18 @@ export interface AuthUser {
   name: string;
   role: string;
   teamId: string | null;
+  isAdmin: boolean;
+  disabled: boolean;
+}
+
+/** Platform admins are listed in ADMIN_EMAILS (comma separated). They cannot be created or removed from
+ * inside the app, and they can never be suspended. */
+export function isAdminEmail(email: string) {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.trim().toLowerCase());
 }
 
 declare global {
@@ -95,7 +107,15 @@ async function loadUser(identity: TokenIdentity): Promise<AuthUser> {
     }
   }
   if (!row) throw new Error("Could not load user");
-  const user: AuthUser = { id: row.id, email: row.email, name: row.name, role: row.role, teamId: row.teamId };
+  const user: AuthUser = {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    teamId: row.teamId,
+    isAdmin: isAdminEmail(row.email),
+    disabled: row.disabled,
+  };
   cache.set(identity.email, { user, expires: Date.now() + CACHE_MS });
   return user;
 }
@@ -104,7 +124,15 @@ let devUser: AuthUser | undefined;
 async function loadDevUser(): Promise<AuthUser> {
   if (devUser) return devUser;
   const team = await prisma.team.findFirst({ orderBy: { createdAt: "asc" } });
-  const user: AuthUser = { id: "dev", email: "dev@localhost", name: "Lokal utveckling", role: "HEAD_COACH", teamId: team?.id ?? null };
+  const user: AuthUser = {
+    id: "dev",
+    email: "dev@localhost",
+    name: "Lokal utveckling",
+    role: "HEAD_COACH",
+    teamId: team?.id ?? null,
+    isAdmin: true,
+    disabled: false,
+  };
   if (team) devUser = user;
   return user;
 }
@@ -124,7 +152,10 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     }
     const identity = await verifyToken(token);
     if (!identity) return res.status(401).json({ error: "Ogiltig eller utgången inloggning" });
-    req.user = await loadUser(identity);
+    const user = await loadUser(identity);
+    // A suspended account is refused everywhere, except for admins (who can never lock themselves out).
+    if (user.disabled && !user.isAdmin) return res.status(403).json({ error: "ACCOUNT_DISABLED" });
+    req.user = user;
     next();
   } catch (err) {
     next(err);

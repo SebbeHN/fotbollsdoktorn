@@ -5,6 +5,7 @@ import { useLineups, useMe, useTeams } from "./api/hooks";
 import { useAuth } from "./state/auth";
 import { Login } from "./pages/Login";
 import { Onboarding } from "./pages/Onboarding";
+import { Admin } from "./pages/Admin";
 import { useAppStore } from "./state/appStore";
 import { Dashboard } from "./pages/Dashboard";
 import { Squad } from "./pages/Squad";
@@ -54,6 +55,7 @@ function Splash({ children }: { children: React.ReactNode }) {
 function SignedIn() {
   const me = useMe();
   if (me.isLoading) return <Splash>Laddar…</Splash>;
+  if (me.isError && me.error instanceof Error && me.error.message.includes("ACCOUNT_DISABLED")) return <Suspended />;
   if (me.isError) {
     return (
       <Splash>
@@ -70,8 +72,24 @@ function SignedIn() {
   return <TeamApp />;
 }
 
+function Suspended() {
+  const { signOut } = useAuth();
+  return (
+    <Splash>
+      <div className="max-w-sm px-6 text-center">
+        <h1 className="text-xl font-semibold text-white">Kontot är avstängt</h1>
+        <p className="mt-2 text-sm">Din åtkomst till Fotbollsdoktorn är pausad. Kontakta administratören om du tror att det är ett misstag. Ditt lag och dina varianter finns kvar.</p>
+        <button onClick={() => void signOut()} className="mt-4 rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200">
+          Logga ut
+        </button>
+      </div>
+    </Splash>
+  );
+}
+
 function TeamApp() {
   useBootstrapTeam();
+  const { data: me } = useMe();
 
   return (
     <Routes>
@@ -84,6 +102,7 @@ function TeamApp() {
         <Route path="/trupp" element={<Squad />} />
         <Route path="/laguppstallningar" element={<Lineups />} />
         <Route path="/roller" element={<Roles />} />
+        {me?.user.isAdmin && <Route path="/admin" element={<Admin />} />}
         <Route path="/genomgang" element={<PresentSetup />} />
         <Route path="/presentation" element={<Navigate to="/genomgang" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -9,12 +9,11 @@ En app där tränare bygger upp sin trupp och laguppställning, definierar rolle
 - Publicerat på Vercel + Supabase. Fungerar: Dashboard, Trupp (med import från CSV/Excel/inklistrat), Laguppställningar, Roller, Bibliotek, Editor (verktyg Flytta/Pil/Zon, boll, motståndarmarkörer, steg med OBS-text, autospar av instruktioner, rullgardin "Vem spelar rollen?" från vald laguppställning), TV-genomgång (`/genomgang`), PDF (liggande A4, en sida per steg), "Föreslå spelare" (baserat på duell-/huvudspelsbetyg).
 - Exempeldata (hörna/frispark offensiv, hörna defensiv, vänster+höger) bygger på `facit fasta/`. Seeden är bara för lokal databas.
 - Stub: `Matches`. Schemat har `Match`, `Opponent`, `SetPieceOverride`, `SetPieceVariantVersion` utan gränssnitt.
-- **Inloggning och lagisolering är byggda men ännu inte i produktion** (gren `feature/auth`, se [INLOGGNING.md](./INLOGGNING.md)). På `main` är API:t fortfarande öppet; släpp inte in fler lag förrän grenen är mergad och Supabase/Vercel konfigurerat.
+- **Inloggning (Supabase, Google/e-post), lagisolering och adminkonto** (se [INLOGGNING.md](./INLOGGNING.md)). Admin = e-post i `ADMIN_EMAILS`; kan stänga av/aktivera/ta bort användare och flytta lag eller kopiera varianter mellan tränare på `/admin`. Supabase-projektet delas med ölpriser-appen (schema `fotbollsdoktorn`).
 - Automatiska tester finns bara för åtkomstkontrollen (`npm test --workspace=@fotbollsdoktorn/api`, kräver lokal databas).
 
 ## Backlog (prioriterad, högst först)
-1. Testa och merga `feature/auth`, slå på Supabase Auth, ge ägaren laget (`team:assign`) – *lead*
-2. Mallsituationer för nya lag, bjuda in tränare i gränssnittet, lagroller – *backend + frontend*
+1. Mallsituationer för nya lag, bjuda in tränare i gränssnittet, lagroller – *backend + frontend*
 3. Delningslänk för spelare (mobilvänlig läsvy) – *backend + set-piece-editor*
 4. Staging-miljö, CI (build/lint), backup, Sentry – *lead + backend*
 5. PWA (manifest, ikoner, lazy-loading) och mobilanpassad läsvy – *frontend*
@@ -36,9 +35,10 @@ En app där tränare bygger upp sin trupp och laguppställning, definierar rolle
 - Ska frisparkens slutpunkt ligga närmare mål (som hörnan)?
 
 ## Handoff (senaste överlämning)
-Mål: göra appen redo för fler tränare. Gjort: `docs/SKALA_UPP.md` och inloggning/lagisolering på `feature/auth`. Kvar: testa grenen, slå på Supabase Auth enligt INLOGGNING.md, merga, sedan resten av backloggen.
+Mål: göra appen redo för fler tränare. Gjort: inloggning, lagisolering, adminkonto med avstängning och överföring av lag/varianter, mobilanpassning. Kvar: ägaren testar Google-inloggningen i produktion (Google testing mode kräver testanvändare eller publicering, egen domän + integritetspolicy på sikt), sedan resten av backloggen.
 
 ## Changelog (kort, senaste överst)
+- 2026-12-08: Adminkonto (`ADMIN_EMAILS`): sida `/admin`, avstängning (`User.disabled`, migration `add_user_disabled`), borttagning, flytta lag, kopiera varianter med förhandsgranskning. 79 tester. Inloggning släpps i produktion.
 - 2026-11-27: Gren `feature/mobile` (ovanpå `feature/auth`): mobilanpassning (hamburgarmeny, genomgång med swipe, editor med fast plan och sidscrollbara verktyg, trupplista), manifest + appikon så den kan läggas på hemskärmen.
 - 2026-11-26: Gren `feature/auth`: Supabase-inloggning, lagisolering på alla routes (61 tester), skapa-lag-flöde med standardinnehåll, `team:assign`-skript.
 - 2026-11-26: Skrev guiden SKALA_UPP.md och uppdaterade kontext och backlog.

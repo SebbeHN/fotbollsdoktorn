@@ -9,7 +9,7 @@ export const meRouter = Router();
 meRouter.get("/", async (req, res) => {
   const user = req.user!;
   const team = user.teamId ? await prisma.team.findUnique({ where: { id: user.teamId } }) : null;
-  res.json({ user: { email: user.email, name: user.name, role: user.role }, team });
+  res.json({ user: { email: user.email, name: user.name, role: user.role, isAdmin: user.isAdmin }, team });
 });
 
 const createTeamSchema = z.object({

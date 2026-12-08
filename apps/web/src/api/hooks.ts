@@ -22,7 +22,7 @@ import type {
 // ---------------------------------------------------------------------------
 
 export interface Me {
-  user: { email: string; name: string; role: string };
+  user: { email: string; name: string; role: string; isAdmin: boolean };
   team: Team | null;
 }
 

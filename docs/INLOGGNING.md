@@ -1,4 +1,4 @@
-# Inloggning och lag (gren `feature/auth`)
+# Inloggning och lag
 
 Alla tränare loggar in med Supabase Auth och ser bara sitt eget lags data. Det här dokumentet beskriver hur det fungerar och hur du slår på det.
 
@@ -36,6 +36,18 @@ npm run team:assign --workspace=@fotbollsdoktorn/api -- din@epost.se
 
 Skriptet kopplar e-postadressen till laget (finns bara ett lag väljs det automatiskt, annars anger du lagets id som sista argument). Samma kommando används för att **bjuda in en annan tränare** till ett lag: kör det med hens e-post och lagets id, så hamnar hen i laget vid första inloggningen.
 
+## Administratör (avstängning, borttagning, flytta varianter)
+
+Sätt `ADMIN_EMAILS` (kommaseparerad lista, i Vercel och lokalt `apps/api/.env`) till de e-postadresser som ska vara plattformsadmin, t.ex. `sebbe_97@outlook.com`. De får menyvalet **Administration** (`/admin`, API under `/api/admin`, alla anrop kräver admin):
+
+- **Stäng av / Aktivera:** den avstängde får skärmen "Kontot är avstängt" (API: 403 `ACCOUNT_DISABLED`). Inget raderas, så kontot kan aktiveras igen när betalningen kommit in.
+- **Ta bort:** tar bort inloggningen (User-raden). Laget och dess data finns kvar och kan flyttas till någon annan.
+- **Flytta ett helt lag** till en annan e-post (`POST /admin/transfer-team`). Mottagaren får inte ha ett annat lag. Avsändaren förlorar åtkomst om du inte kryssar i att båda ska behålla den.
+- **Kopiera varianter** till en annan tränares lag (`POST /admin/copy-variants`). Roller och situationer matchas på namn, inget skrivs över (vid namnkrock får kopian "(kopia)"), spelare kopieras aldrig. Mottagaren måste ha loggat in och skapat sitt lag.
+- Båda har förhandsgranskning (`dryRun`) innan du genomför. Admins kan inte stängas av eller tas bort via gränssnittet.
+
+Avstängning slår igenom inom ca 15 sekunder (användarcache i API:t). En migration (`add_user_disabled`) måste köras mot databasen före deploy.
+
 ## Lokal utveckling
 - `apps/api/.env` har `AUTH_DISABLED=1`: då hoppar API:t över inloggning och använder det första laget. Flaggan **ignoreras när `NODE_ENV=production`** (alltså alltid på Vercel).
 - Webben visar ingen inloggning om `VITE_SUPABASE_URL` är tom (se `apps/web/.env.example`).
@@ -45,7 +57,7 @@ Skriptet kopplar e-postadressen till laget (finns bara ett lag väljs det automa
 ```
 npm test --workspace=@fotbollsdoktorn/api
 ```
-61 tester som skapar två lag och kontrollerar att ingen tränare kan läsa, ändra eller radera den andras data (varje typ av objekt, 51 olika anrop), att felaktiga/utgångna token avvisas och att nya lag får sitt standardinnehåll. De kräver en **lokal** databas och vägrar köra mot något annat.
+79 tester (61 isolering, 18 admin). Isoleringstesterna skapar två lag och kontrollerar att ingen tränare kan läsa, ändra eller radera den andras data (varje typ av objekt, 51 olika anrop), att felaktiga/utgångna token avvisas och att nya lag får sitt standardinnehåll. De kräver en **lokal** databas och vägrar köra mot något annat.
 
 ## Det som återstår
 - Bjuda in tränare via gränssnittet (idag via skriptet ovan).

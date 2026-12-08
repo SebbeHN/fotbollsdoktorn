@@ -16,6 +16,7 @@ import {
 import { variantStagesRouter, stagesRouter, movementsRouter, stagePositionsRouter } from "./routes/stages";
 import { variantZonesRouter, zonesRouter } from "./routes/zones";
 import { meRouter } from "./routes/me";
+import { adminRouter, requireAdmin } from "./routes/admin";
 import { authenticate } from "./auth";
 import { guard } from "./access";
 
@@ -29,6 +30,7 @@ app.get("/api/health", (_req, res) => res.json({ ok: true }));
 // Everything below requires a signed-in user.
 app.use("/api", authenticate);
 app.use("/api/me", meRouter);
+app.use("/api/admin", requireAdmin, adminRouter);
 app.use("/api/positions", positionsRouter); // shared reference data, same for every team
 
 // Each router is guarded so that it can only reach resources of the user's own team (see access.ts).

@@ -32,6 +32,8 @@ model User {
   team      Team?    @relation(fields: [teamId], references: [id])
   playerId  String?  @unique
   player    Player?  @relation(fields: [playerId], references: [id])
+  // Suspended accounts are refused by the API (e.g. unpaid); everything they own is kept.
+  disabled  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
