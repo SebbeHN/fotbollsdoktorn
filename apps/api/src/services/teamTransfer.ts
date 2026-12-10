@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 
 type Tx = Prisma.TransactionClient;
@@ -139,68 +140,65 @@ export async function copyVariants(
     });
     const stageId = new Map(v.stages.map((s) => [s.id, copy.stages.find((c) => c.order === s.order)!.id]));
 
+    // Bulk inserts with ids made here: one round trip per row is too slow over the production pooler.
     const roleId = new Map<string, string>();
+    const roleRows: Prisma.SetPieceRoleCreateManyInput[] = [];
+    const instructionRows: Prisma.SetPieceInstructionCreateManyInput[] = [];
+    const positionRows: Prisma.SetPiecePositionCreateManyInput[] = [];
     for (const r of v.roles) {
       const tactical = await roleFor(r.tacticalRole);
-      const created = await tx.setPieceRole.create({
-        data: {
-          variantId: copy.id,
-          tacticalRoleId: tactical.id,
-          assignedPositionId: r.assignedPositionId,
-          label: r.label,
-          colorOverride: r.colorOverride,
-          sortOrder: r.sortOrder,
-          instruction: r.instruction
-            ? {
-                create: {
-                  primary: r.instruction.primary,
-                  secondary: r.instruction.secondary,
-                  onLossOfBall: r.instruction.onLossOfBall,
-                  timing: r.instruction.timing,
-                  priority: r.instruction.priority,
-                },
-              }
-            : undefined,
-          positions: {
-            create: r.positions.map((p) => ({
-              stageId: stageId.get(p.stageId)!,
-              entityType: p.entityType,
-              x: p.x,
-              y: p.y,
-              label: p.label,
-            })),
-          },
-        },
+      const id = randomUUID();
+      roleId.set(r.id, id);
+      roleRows.push({
+        id,
+        variantId: copy.id,
+        tacticalRoleId: tactical.id,
+        assignedPositionId: r.assignedPositionId,
+        label: r.label,
+        colorOverride: r.colorOverride,
+        sortOrder: r.sortOrder,
       });
-      roleId.set(r.id, created.id);
+      if (r.instruction) {
+        instructionRows.push({
+          setPieceRoleId: id,
+          primary: r.instruction.primary,
+          secondary: r.instruction.secondary,
+          onLossOfBall: r.instruction.onLossOfBall,
+          timing: r.instruction.timing,
+          priority: r.instruction.priority,
+        });
+      }
+      for (const p of r.positions) {
+        positionRows.push({ setPieceRoleId: id, stageId: stageId.get(p.stageId)!, entityType: p.entityType, x: p.x, y: p.y, label: p.label });
+      }
     }
+    if (roleRows.length) await tx.setPieceRole.createMany({ data: roleRows });
+    if (instructionRows.length) await tx.setPieceInstruction.createMany({ data: instructionRows });
 
-    let arrows = 0;
+    const movementRows: Prisma.SetPieceMovementCreateManyInput[] = [];
     for (const s of v.stages) {
       for (const p of s.positions.filter((p) => !p.setPieceRoleId)) {
-        await tx.setPiecePosition.create({
-          data: { stageId: stageId.get(s.id)!, entityType: p.entityType, x: p.x, y: p.y, label: p.label },
-        });
+        positionRows.push({ stageId: stageId.get(s.id)!, entityType: p.entityType, x: p.x, y: p.y, label: p.label });
       }
       for (const m of s.movements) {
-        await tx.setPieceMovement.create({
-          data: {
-            stageId: stageId.get(s.id)!,
-            setPieceRoleId: m.setPieceRoleId ? (roleId.get(m.setPieceRoleId) ?? null) : null,
-            type: m.type,
-            fromX: m.fromX,
-            fromY: m.fromY,
-            toX: m.toX,
-            toY: m.toY,
-            label: m.label,
-          },
+        movementRows.push({
+          stageId: stageId.get(s.id)!,
+          setPieceRoleId: m.setPieceRoleId ? (roleId.get(m.setPieceRoleId) ?? null) : null,
+          type: m.type,
+          fromX: m.fromX,
+          fromY: m.fromY,
+          toX: m.toX,
+          toY: m.toY,
+          label: m.label,
         });
-        arrows++;
       }
     }
-    for (const z of v.zones) {
-      await tx.setPieceZone.create({
-        data: { variantId: copy.id, name: z.name, color: z.color, points: z.points as Prisma.InputJsonValue },
+    if (positionRows.length) await tx.setPiecePosition.createMany({ data: positionRows });
+    if (movementRows.length) await tx.setPieceMovement.createMany({ data: movementRows });
+    const arrows = movementRows.length;
+    if (v.zones.length) {
+      await tx.setPieceZone.createMany({
+        data: v.zones.map((z) => ({ variantId: copy.id, name: z.name, color: z.color, points: z.points as Prisma.InputJsonValue })),
       });
     }
     report.copied.push({ ...label, name, roles: v.roles.length, stages: v.stages.length, zones: v.zones.length, arrows });
