@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPost } from "../api/client";
 
@@ -158,17 +158,17 @@ export function Admin() {
   );
 }
 
-function EmailField({ label, value, onChange, users }: { label: string; value: string; onChange: (v: string) => void; users: AdminUser[] }) {
-  const listId = `emails-${label}`;
+function EmailField({ label, name, users }: { label: string; name: string; users: AdminUser[] }) {
+  const listId = `emails-${name}`;
   return (
     <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
       {label}
       <input
         className="input mt-1 normal-case"
         type="email"
+        name={name}
         list={listId}
-        value={value}
-        onChange={(e) => onChange(e.target.value.trim())}
+        autoComplete="off"
         placeholder="namn@exempel.se"
       />
       <datalist id={listId}>
@@ -180,61 +180,85 @@ function EmailField({ label, value, onChange, users }: { label: string; value: s
   );
 }
 
+// Values are read from the form when a button is clicked: browser autofill and datalist picks can
+// fill an input without a change event, which left controlled state empty and the buttons disabled.
+function readForm(form: HTMLFormElement | null) {
+  const f = new FormData(form ?? undefined);
+  return {
+    from: String(f.get("from") ?? "").trim(),
+    to: String(f.get("to") ?? "").trim(),
+    keep: f.get("keep") === "on",
+  };
+}
+
 function TransferTeam({ users, onDone }: { users: AdminUser[]; onDone: () => void }) {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [keep, setKeep] = useState(false);
-  const [preview, setPreview] = useState<TransferResult | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [preview, setPreview] = useState<(TransferResult & { key: string; from: string; to: string; keep: boolean }) | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useMutation({
-    mutationFn: (dryRun: boolean) => apiPost<TransferResult>("/admin/transfer-team", { fromEmail: from, toEmail: to, keepFrom: keep, dryRun }),
+    mutationFn: (v: { from: string; to: string; keep: boolean; dryRun: boolean }) =>
+      apiPost<TransferResult>("/admin/transfer-team", { fromEmail: v.from, toEmail: v.to, keepFrom: v.keep, dryRun: v.dryRun }),
   });
 
   function go(dryRun: boolean) {
+    const v = readForm(formRef.current);
     setError(null);
     setDone(null);
-    run.mutate(dryRun, {
-      onSuccess: (r) => {
-        if (dryRun) setPreview(r);
-        else {
+    if (!v.from || !v.to) {
+      setError("Fyll i både från- och till-adress.");
+      return;
+    }
+    const key = `${v.from}|${v.to}|${v.keep}`;
+    if (!dryRun && preview?.key !== key) {
+      setPreview(null);
+      setError("Uppgifterna har ändrats sedan förhandsgranskningen. Förhandsgranska igen.");
+      return;
+    }
+    run.mutate(
+      { ...v, dryRun },
+      {
+        onSuccess: (r) => {
+          if (dryRun) setPreview({ ...r, ...v, key });
+          else {
+            setPreview(null);
+            setDone(`Klart: "${r.teamName}" tillhör nu ${v.to}${r.fromKept ? ` (och ${v.from})` : `. ${v.from} har inte längre åtkomst.`}`);
+            onDone();
+          }
+        },
+        onError: (e) => {
           setPreview(null);
-          setDone(`Klart: "${r.teamName}" tillhör nu ${to}${r.fromKept ? ` (och ${from})` : `. ${from} har inte längre åtkomst.`}`);
-          onDone();
-        }
-      },
-      onError: (e) => {
-        setPreview(null);
-        setError(errorText(e));
-      },
-    });
+          setError(errorText(e));
+        },
+      }
+    );
   }
 
   return (
     <section className="rounded-lg border border-surface-border bg-surface-raised p-5">
       <h2 className="text-base font-semibold text-white">Flytta ett helt lag till en annan e-post</h2>
       <p className="mt-1 text-sm text-slate-400">Alla varianter, spelare och uppställningar följer med. Mottagaren får inte ha ett annat lag.</p>
-      <div className="mt-4 space-y-3">
-        <EmailField label="Från" value={from} onChange={(v) => { setFrom(v); setPreview(null); }} users={users.filter((u) => u.team)} />
-        <EmailField label="Till" value={to} onChange={(v) => { setTo(v); setPreview(null); }} users={users} />
+      <form ref={formRef} onSubmit={(e) => e.preventDefault()} onInput={() => setPreview(null)} className="mt-4 space-y-3">
+        <EmailField label="Från" name="from" users={users.filter((u) => u.team)} />
+        <EmailField label="Till" name="to" users={users} />
         <label className="flex items-center gap-2 text-sm text-slate-300">
-          <input type="checkbox" checked={keep} onChange={(e) => { setKeep(e.target.checked); setPreview(null); }} />
+          <input type="checkbox" name="keep" />
           Båda ska ha åtkomst till laget
         </label>
-      </div>
+      </form>
       {error && <div className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}
       {done && <div className="mt-3 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{done}</div>}
       {preview && (
         <div className="mt-3 rounded-lg border border-surface-border p-3 text-sm text-slate-200">
-          "{preview.teamName}" flyttas från {from} till {to}
-          {keep ? " (båda behåller åtkomst)" : `, och ${from} förlorar åtkomsten`}.
+          "{preview.teamName}" flyttas från {preview.from} till {preview.to}
+          {preview.keep ? " (båda behåller åtkomst)" : `, och ${preview.from} förlorar åtkomsten`}.
         </div>
       )}
       <div className="mt-4 flex gap-2">
-        <button disabled={!from || !to || run.isPending} onClick={() => go(true)} className="rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200 disabled:opacity-40">
+        <button type="button" disabled={run.isPending} onClick={() => go(true)} className="rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200 disabled:opacity-40">
           Förhandsgranska
         </button>
-        <button disabled={!preview || run.isPending} onClick={() => go(false)} className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40">
+        <button type="button" disabled={!preview || run.isPending} onClick={() => go(false)} className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40">
           Genomför
         </button>
       </div>
@@ -243,32 +267,46 @@ function TransferTeam({ users, onDone }: { users: AdminUser[]; onDone: () => voi
 }
 
 function CopyVariants({ users, onDone }: { users: AdminUser[]; onDone: () => void }) {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [preview, setPreview] = useState<CopyResult | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [preview, setPreview] = useState<(CopyResult & { key: string }) | null>(null);
   const [done, setDone] = useState<CopyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useMutation({
-    mutationFn: (dryRun: boolean) => apiPost<CopyResult>("/admin/copy-variants", { fromEmail: from, toEmail: to, dryRun }),
+    mutationFn: (v: { from: string; to: string; dryRun: boolean }) =>
+      apiPost<CopyResult>("/admin/copy-variants", { fromEmail: v.from, toEmail: v.to, dryRun: v.dryRun }),
   });
 
   function go(dryRun: boolean) {
+    const { from, to } = readForm(formRef.current);
     setError(null);
     setDone(null);
-    run.mutate(dryRun, {
-      onSuccess: (r) => {
-        if (dryRun) setPreview(r);
-        else {
+    if (!from || !to) {
+      setError("Fyll i både från- och till-adress.");
+      return;
+    }
+    const key = `${from}|${to}`;
+    if (!dryRun && preview?.key !== key) {
+      setPreview(null);
+      setError("Uppgifterna har ändrats sedan förhandsgranskningen. Förhandsgranska igen.");
+      return;
+    }
+    run.mutate(
+      { from, to, dryRun },
+      {
+        onSuccess: (r) => {
+          if (dryRun) setPreview({ ...r, key });
+          else {
+            setPreview(null);
+            setDone(r);
+            onDone();
+          }
+        },
+        onError: (e) => {
           setPreview(null);
-          setDone(r);
-          onDone();
-        }
-      },
-      onError: (e) => {
-        setPreview(null);
-        setError(errorText(e));
-      },
-    });
+          setError(errorText(e));
+        },
+      }
+    );
   }
 
   const shown = preview ?? done;
@@ -278,10 +316,10 @@ function CopyVariants({ users, onDone }: { users: AdminUser[]; onDone: () => voi
       <p className="mt-1 text-sm text-slate-400">
         Mottagaren behåller sina egna varianter, inget skrivs över och inga spelare kopieras. Mottagaren måste ha loggat in och skapat sitt lag.
       </p>
-      <div className="mt-4 space-y-3">
-        <EmailField label="Från" value={from} onChange={(v) => { setFrom(v); setPreview(null); }} users={users.filter((u) => u.team)} />
-        <EmailField label="Till" value={to} onChange={(v) => { setTo(v); setPreview(null); }} users={users.filter((u) => u.team)} />
-      </div>
+      <form ref={formRef} onSubmit={(e) => e.preventDefault()} onInput={() => setPreview(null)} className="mt-4 space-y-3">
+        <EmailField label="Från" name="from" users={users.filter((u) => u.team)} />
+        <EmailField label="Till" name="to" users={users.filter((u) => u.team)} />
+      </form>
       {error && <div className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}
       {shown && (
         <div className="mt-3 space-y-1 rounded-lg border border-surface-border p-3 text-sm">
@@ -300,10 +338,10 @@ function CopyVariants({ users, onDone }: { users: AdminUser[]; onDone: () => voi
         </div>
       )}
       <div className="mt-4 flex gap-2">
-        <button disabled={!from || !to || run.isPending} onClick={() => go(true)} className="rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200 disabled:opacity-40">
+        <button type="button" disabled={run.isPending} onClick={() => go(true)} className="rounded-md border border-surface-border px-4 py-2 text-sm text-slate-200 disabled:opacity-40">
           Förhandsgranska
         </button>
-        <button disabled={!preview || preview.copied.length === 0 || run.isPending} onClick={() => go(false)} className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40">
+        <button type="button" disabled={!preview || preview.copied.length === 0 || run.isPending} onClick={() => go(false)} className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40">
           Kopiera
         </button>
       </div>
