@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
@@ -165,24 +166,35 @@ teamPlayersRouter.post<{ teamId: string }>("/import", async (req, res) => {
   };
   if (dryRun) return res.json({ dryRun: true, summary, rows: outcomes });
 
-  // Rows with errors are skipped; everything else is saved together.
+  // Rows with errors are skipped; everything else is saved together. New players go in as one
+  // bulk insert (ids made here so their secondary positions can be bulk-inserted too) because one
+  // round trip per player is too slow over the pooled production connection.
   const notRemoved: string[] = [];
-  await prisma.$transaction(async (tx) => {
-    for (const w of work) {
-      const secondaryCreate = w.secondary.length ? { create: w.secondary.map((positionId) => ({ positionId })) } : undefined;
-      if (w.action === "update" && w.id) {
+  await prisma.$transaction(
+    async (tx) => {
+      const creates = work.filter((w) => w.action === "create").map((w) => ({ id: randomUUID(), w }));
+      if (creates.length) {
+        await tx.player.createMany({
+          data: creates.map(({ id, w }) => ({ ...(w.data as { name: string; shirtNumber: number }), id, teamId })),
+        });
+        const secondary = creates.flatMap(({ id, w }) => w.secondary.map((positionId) => ({ playerId: id, positionId })));
+        if (secondary.length) await tx.playerSecondaryPosition.createMany({ data: secondary, skipDuplicates: true });
+      }
+      for (const w of work) {
+        if (w.action !== "update" || !w.id) continue;
         await tx.player.update({
           where: { id: w.id },
           data: {
             ...w.data,
-            secondaryPositions: w.secondary.length ? { deleteMany: {}, ...secondaryCreate } : undefined,
+            secondaryPositions: w.secondary.length
+              ? { deleteMany: {}, create: w.secondary.map((positionId) => ({ positionId })) }
+              : undefined,
           },
         });
-      } else {
-        await tx.player.create({ data: { ...(w.data as { name: string; shirtNumber: number }), teamId, secondaryPositions: secondaryCreate } });
       }
-    }
-  });
+    },
+    { maxWait: 10_000, timeout: 30_000 }
+  );
   for (const p of toRemove) {
     try {
       await prisma.player.delete({ where: { id: p.id } });

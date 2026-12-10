@@ -285,3 +285,25 @@ describe("users without a team", () => {
     await prisma.user.delete({ where: { email: invited } });
   });
 });
+
+describe("squad import", () => {
+  it("saves a full squad in one go and updates instead of duplicating on re-import", async () => {
+    const players = Array.from({ length: 25 }, (_, i) => ({
+      name: `Importspelare ${i}`,
+      shirtNumber: 200 + i,
+      position: i === 0 ? "MV" : "CB",
+      secondaryPositions: ["LB"],
+    }));
+    const first = await api("POST", `/teams/${ids.teamA}/players/import`, tokenA, { players });
+    expect(first.status).toBe(200);
+    expect(first.body.summary).toMatchObject({ created: 25, updated: 0, errors: 0 });
+    const list = await prisma.player.findMany({ where: { teamId: ids.teamA, shirtNumber: { gte: 200 } }, include: { secondaryPositions: true } });
+    expect(list).toHaveLength(25);
+    expect(list.every((p) => p.secondaryPositions.length === 1)).toBe(true);
+    expect(list.find((p) => p.shirtNumber === 200)?.isGoalkeeper).toBe(true);
+
+    const again = await api("POST", `/teams/${ids.teamA}/players/import`, tokenA, { players });
+    expect(again.body.summary).toMatchObject({ created: 0, updated: 25 });
+    expect(await prisma.player.count({ where: { teamId: ids.teamA, shirtNumber: { gte: 200 } } })).toBe(25);
+  });
+});

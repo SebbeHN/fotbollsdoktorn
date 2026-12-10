@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../state/appStore";
 import { useImportPlayers, type ImportResult } from "../../api/hooks";
+import { ApiError } from "../../api/client";
 import {
   downloadSquadTemplate,
   parseSquadFile,
@@ -86,7 +87,11 @@ export function ImportSquadDialog({ onClose }: { onClose: () => void }) {
     }
     importPlayers.mutate(
       { players: parsed.rows, dryRun: false, removeMissing },
-      { onSuccess: setDone, onError: () => setError("Importen misslyckades. Inget har ändrats.") }
+      {
+        onSuccess: setDone,
+        onError: (e) =>
+          setError(`Importen misslyckades (${e instanceof ApiError ? `fel ${e.status}` : "ingen kontakt med servern"}). Inget har ändrats, försök igen.`),
+      }
     );
   }
 
